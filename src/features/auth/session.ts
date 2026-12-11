@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react'
 import { queryClient } from '../../app/queryClient'
 import { ApiError, apiRequest } from '../../lib/api'
 
-type Profile = { id: string; fullName: string; email: string }
+type Profile = { id: string; fullName: string; email: string; timezone?: string | null }
 type Tokens = { accessToken: string; refreshToken: string }
 type Session =
   | { status: 'loading' | 'anonymous' }

@@ -1,3 +1,4 @@
+import { DateTime } from '../auth/DateTime'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Panel } from '../../components/ui'
@@ -5,7 +6,7 @@ import { Pager, Result } from '../organizations/ManagementUi'
 import { useOrganization } from '../organizations/OrganizationPages'
 import { orgPath, useOrgAction, useOrgData } from '../organizations/model'
 import type { Page } from '../organizations/model'
-import { label, runtimeUrl, time } from './model'
+import { label, runtimeUrl } from './model'
 
 type Notification = {
   id: number
@@ -31,20 +32,20 @@ function Notifications({ org }: { org: string }) {
   return <Panel className="form-panel">
     <div className="directory-heading">
       <h2>Notifications{inbox.data ? ` (${inbox.data.unreadCount} unread)` : ''}</h2>
-      <Button onClick={() => void inbox.refetch()}>Refresh</Button>
+      <Button disabled={inbox.isFetching} onClick={() => void inbox.refetch()}>Refresh</Button>
     </div>
-    <div className="actions sla-filters" aria-label="Notification filters">
+    <div className="actions sla-filters" role="group" aria-label="Notification filters">
       <Button aria-pressed={!unread} className={!unread ? 'primary' : ''} onClick={() => { setUnread(false); setPage(0) }}>All</Button>
       <Button aria-pressed={unread} className={unread ? 'primary' : ''} onClick={() => { setUnread(true); setPage(0) }}>Unread</Button>
     </div>
     <Result error={action.error} />
     <Result pending={inbox.isPending} error={inbox.error}>
-      {inbox.data?.items.length === 0 && <p>No notifications on this page.</p>}
+      {inbox.data?.items.length === 0 && <p>{unread ? 'No unread notifications on this page.' : 'No notifications on this page.'}</p>}
       <ul className="directory">{inbox.data?.items.map(item => <li className="directory-row" key={item.id}>
         <div className="directory-heading">
           <div><strong>{label(item.kind)}{item.taskName && ` · ${item.taskName}`}</strong>
-            <small><time dateTime={item.createdAt}>{time(item.createdAt)}</time></small></div>
-          {!item.readAt && <span className="status-label">Unread</span>}
+            <small><DateTime value={item.createdAt} /></small></div>
+          <span className="status-label">{item.readAt ? 'Read' : 'Unread'}</span>
         </div>
         <div className="actions">
           <Link className="text-link" to={runtimeUrl(org, item.taskId && item.kind !== 'TASK_ESCALATED'

@@ -3,6 +3,7 @@ import type { XYPosition } from '@xyflow/react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCallback, useRef, useState } from 'react'
 import { Link, useBeforeUnload, useBlocker, useParams } from 'react-router'
+import { DateTime } from '../auth/DateTime'
 import { Button, Notice, Panel } from '../../components/ui'
 import { ApiError } from '../../lib/api'
 import { signedRequest } from '../auth/session'
@@ -18,7 +19,6 @@ import { NodeProperties, TransitionProperties } from './Properties'
 
 type ConnectionDraft = { sourceNodeId: string; targetNodeId: string }
 type Selection = { kind: 'item'; id: string } | { kind: 'connection'; endpoints?: ConnectionDraft }
-const date = (value: string | null) => value ? new Date(value).toLocaleString() : ''
 
 export function WorkflowDesigner() {
   const { id } = useOrganization()
@@ -70,7 +70,7 @@ function TemplateWorkspace({ org, template }: { org: string; template: Template 
         <ul className="directory">{history.data?.items.map(version => <li key={version.id} className="directory-row">
           <div className="directory-heading">
             <div><strong>Version {version.versionNumber}</strong>
-              <small>{version.status === 'DRAFT' ? 'Draft' : `Published ${date(version.publishedAt)}`}</small>
+              <small>{version.status === 'DRAFT' ? 'Draft' : <>Published {version.publishedAt && <DateTime value={version.publishedAt} />}</>}</small>
             </div>
             {version.status === 'PUBLISHED' && <Button aria-expanded={view === version.id}
               onClick={() => setView(view === version.id ? null : version.id)}>
@@ -281,6 +281,13 @@ function DraftEditor({ org, template, graph }: { org: string; template: Template
           }, 'Transition deleted.') } : undefined}
         />}
         <div className="designer-transitions">
+          <h3>Nodes</h3>
+          <ul className="directory">{graph.nodes.map(item => <li key={item.id}>
+            <button type="button" className="link-button" aria-pressed={selected === item.id}
+              onClick={() => setSelection({ kind: 'item', id: item.id })}>
+              {item.name} ({nodeLabels[item.nodeType]})
+            </button>
+          </li>)}</ul>
           <h3>Transitions</h3>
           <Button disabled={busy || graph.nodes.length < 2}
             onClick={() => setSelection({ kind: 'connection' })}>Add transition</Button>

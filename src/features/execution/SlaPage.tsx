@@ -1,3 +1,4 @@
+import { DateTime } from '../auth/DateTime'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Notice, Panel } from '../../components/ui'
@@ -5,7 +6,7 @@ import { useOrganization } from '../organizations/OrganizationPages'
 import { Pager, Result } from '../organizations/ManagementUi'
 import { useOrgData } from '../organizations/model'
 import type { Page } from '../organizations/model'
-import { label, runtimeUrl, time } from './model'
+import { label, runtimeUrl } from './model'
 
 type Filter = 'OPEN' | 'OVERDUE' | 'ESCALATED'
 type Deadline = {
@@ -27,7 +28,7 @@ function Monitor({ org }: { org: string }) {
   const query = useOrgData<Page<Deadline>>(org, `/sla/tasks?filter=${filter}&page=${page}`, 15000)
   return <Panel className="form-panel">
     <div className="directory-heading"><h2>SLA monitoring</h2><Button onClick={() => void query.refetch()}>Refresh</Button></div>
-    <div className="actions sla-filters" aria-label="Deadline filters">
+    <div className="actions sla-filters" role="group" aria-label="Deadline filters">
       {([['OPEN', 'Open deadlines'], ['OVERDUE', 'Overdue'], ['ESCALATED', 'Escalated to my roles']] as const).map(([id, name]) =>
         <Button key={id} className={filter === id ? 'primary' : ''} aria-pressed={filter === id}
           onClick={() => { setFilter(id); setPage(0) }}>{name}</Button>)}
@@ -42,10 +43,10 @@ function Monitor({ org }: { org: string }) {
           <span className="status-label">{task.escalatedAt ? 'Escalated' : task.overdue ? 'Overdue' : label(task.status)}</span>
         </div>
         <dl className="details">
-          <dt>Due</dt><dd>{time(task.dueAt)}</dd>
-          {task.remindedAt && <><dt>Reminder recorded</dt><dd>{time(task.remindedAt)}</dd></>}
+          <dt>Due</dt><dd><DateTime value={task.dueAt} /></dd>
+          {task.remindedAt && <><dt>Reminder recorded</dt><dd><DateTime value={task.remindedAt} /></dd></>}
           {task.escalationAt && <><dt>{task.escalatedAt ? 'Escalated' : 'Escalation due'}</dt>
-            <dd>{time(task.escalatedAt ?? task.escalationAt)} · {label(task.escalationRole ?? '')}</dd></>}
+            <dd><DateTime value={task.escalatedAt ?? task.escalationAt} /> · {label(task.escalationRole ?? '')}</dd></>}
         </dl>
       </li>)}</ul>
       <Pager data={query.data} onPage={setPage} />

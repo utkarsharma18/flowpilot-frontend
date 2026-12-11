@@ -25,6 +25,7 @@ function MemberDirectory({ id, canAssign }: { id: string; canAssign: boolean }) 
   return <div className="form-stack">
     <Panel className="form-panel">
       <h2>Invite a member</h2>
+      <p>Use the email address of an existing FlowPilot account.</p>
       <form className="inline-form" onSubmit={event => {
         event.preventDefault()
         const form = event.currentTarget
@@ -35,6 +36,7 @@ function MemberDirectory({ id, canAssign }: { id: string; canAssign: boolean }) 
         <Button className="primary" type="submit" disabled={invite.isPending}>Invite member</Button>
       </form>
       <Result error={invite.error} />
+      {invite.isSuccess && <Notice tone="success">Invitation created. Activate the membership when the person is ready to join.</Notice>}
     </Panel>
     <Panel className="form-panel">
       <h2>Members</h2>
@@ -75,7 +77,7 @@ function MemberRow({ id, member, canAssign }: { id: string; member: Member; canA
 function Roles({ id, path }: { id: string; path: string }) {
   const roles = useOrgData<string[]>(id, path + '/roles')
   const update = useOrgAction(id)
-  return <div className="role-controls">
+  return <div className="role-controls" role="group" aria-label="Organization roles">
     <Result pending={roles.isPending} error={roles.error}>
       {roles.data && ['ADMIN', 'MEMBER'].map(role => {
         const assigned = roles.data.includes(role)

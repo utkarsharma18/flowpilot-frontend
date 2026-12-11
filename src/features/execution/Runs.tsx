@@ -1,13 +1,14 @@
+import { DateTime } from '../auth/DateTime'
 import { Activity, ArrowRight, Play } from 'lucide-react'
 import { useState } from 'react'
 import { Link, Outlet, useNavigate, useParams } from 'react-router'
 import { Button, Notice, PageHeading, Panel } from '../../components/ui'
 import { useSession } from '../auth/session'
-import { field, Pager, Result } from '../organizations/ManagementUi'
+import { field, Pager, Result, StatusFilter } from '../organizations/ManagementUi'
 import { useOrganization } from '../organizations/OrganizationPages'
 import { useOrgData, useOrganizations } from '../organizations/model'
 import type { Page } from '../organizations/model'
-import { jsonObject, label, runtimeUrl, time, useCommand } from './model'
+import { jsonObject, label, runtimeUrl, useCommand } from './model'
 import type { Event, Instance, LaunchOption } from './model'
 
 type RunDefinition = { nodes: { id: string; name: string }[] }
@@ -39,16 +40,24 @@ export function RunsPage() {
 
 function Runs({ org }: { org: string }) {
   const [page, setPage] = useState(0)
+  const [status, setStatus] = useState('')
   const runs = useOrgData<Page<Instance>>(org, `/workflow-instances?page=${page}`, 15000)
+  const items = runs.data?.items.filter(run => !status || run.status === status)
   return <div className="overview">
     <Panel className="form-panel">
       <div className="directory-heading"><h2>Workflow runs</h2><Button onClick={() => void runs.refetch()}>Refresh</Button></div>
+      <div className="inline-form">
+        <StatusFilter value={status} onChange={setStatus}
+          statuses={{ RUNNING: 'Running', COMPLETED: 'Completed', REJECTED: 'Rejected', CANCELLED: 'Cancelled', FAILED: 'Failed' }} />
+      </div>
+      <small>Filters apply to this page.</small>
       <Result pending={runs.isPending} error={runs.error}>
         {runs.data?.items.length === 0 && <p>No workflow runs yet.</p>}
-        <ul className="directory">{runs.data?.items.map(run => <li className="directory-row" key={run.id}>
+        {runs.data && runs.data.items.length > 0 && items?.length === 0 && <p role="status">No runs match on this page.</p>}
+        <ul className="directory">{items?.map(run => <li className="directory-row" key={run.id}>
           <div className="directory-heading">
             <div><Link className="text-link" to={run.id}>{run.templateName ?? 'Workflow run'}</Link>
-              <small>Version {run.versionNumber} · {time(run.startedAt)}</small></div>
+              <small>Version {run.versionNumber} · <DateTime value={run.startedAt} /></small></div>
             <span className="status-label">{label(run.status)}</span>
           </div>
         </li>)}</ul>
@@ -67,7 +76,7 @@ function Launch({ org }: { org: string }) {
   return <Panel className="form-panel">
     <h2>Launch workflow</h2>
     <Result pending={options.isPending} error={options.error}>
-      {options.data?.length === 0 ? <p>No published templates are available.</p> : <form className="form-stack" onSubmit={event => {
+      {options.data?.length === 0 ? <p>No published templates are available.</p> : <form className="form-stack" aria-busy={command.isPending} onSubmit={event => {
         event.preventDefault()
         setError('')
         const selected = options.data?.find(option => option.versionId === field(event.currentTarget, 'version'))
@@ -85,10 +94,12 @@ function Launch({ org }: { org: string }) {
             {option.name} · Version {option.versionNumber}
           </option>)}
         </select></label>
-        <label>Workflow input (JSON)<textarea name="input" rows={4} placeholder="{}" /></label>
+        <label>Workflow input (JSON)<textarea name="input" rows={4} placeholder="{}" aria-describedby="workflow-input-hint"
+          aria-invalid={!!error} onChange={() => { if (error) setError('') }} /></label>
+        <small id="workflow-input-hint">Enter a JSON object such as {'{"amount": 750}'}, or leave it blank for empty input.</small>
         {error && <Notice tone="error">{error}</Notice>}
         <Result error={command.error} />
-        <Button type="submit" className="primary" disabled={command.isPending}><Play size={14} />Launch workflow</Button>
+        <Button type="submit" className="primary" disabled={command.isPending}><Play size={14} />{command.isPending ? 'Launching…' : 'Launch workflow'}</Button>
       </form>}
     </Result>
   </Panel>
@@ -114,8 +125,8 @@ function RunDetail({ org, id, manage }: { org: string; id: string; manage: boole
           <div className="directory-heading"><h2>{run.templateName ?? 'Workflow run'}</h2><span className="status-label">{label(run.status)}</span></div>
           <dl className="details">
             <dt>Run ID</dt><dd>{run.id}</dd><dt>Pinned version</dt><dd>{run.versionNumber}</dd>
-            <dt>Started</dt><dd>{time(run.startedAt)}</dd>
-            {run.finishedAt && <><dt>Finished</dt><dd>{time(run.finishedAt)}</dd></>}
+            <dt>Started</dt><dd><DateTime value={run.startedAt} /></dd>
+            {run.finishedAt && <><dt>Finished</dt><dd><DateTime value={run.finishedAt} /></dd></>}
           </dl>
           {run.failureReason && <Notice tone="error">{run.failureReason}</Notice>}
           <div className="actions">
@@ -160,7 +171,7 @@ function Timeline({ org, path }: { org: string; path: string }) {
       {history.data?.items.length === 0 && <p>No events recorded on this page.</p>}
       <ol className="execution-timeline">{history.data?.items.map(event => <li key={event.id}>
         <strong>{label(event.eventType)}{event.nodeId && names.has(event.nodeId) && ` · ${names.get(event.nodeId)}`}</strong>
-        <small><time dateTime={event.occurredAt}>{time(event.occurredAt)}</time> · Actor {event.actorId}</small>
+        <small><DateTime value={event.occurredAt} />{event.actorId && <> · Actor {event.actorId}</>}</small>
         {event.taskId && <Link className="text-link" to={runtimeUrl(org, `tasks/${event.taskId}`)}>Open task</Link>}
       </li>)}</ol>
       <Pager data={history.data} onPage={setPage} />

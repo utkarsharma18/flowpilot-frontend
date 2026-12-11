@@ -68,7 +68,7 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
     <PageHeading title={registration ? 'Create an account' : 'Sign in to FlowPilot'}
       description={registration ? 'Use an email address you can share with your organization admin.' : 'Sign in to access your organizations.'} />
     <Panel className="form-panel">
-      <form onSubmit={submit} className="form-stack">
+      <form onSubmit={submit} className="form-stack" aria-busy={busy}>
         {!registration && loginState?.registered && <Notice tone="success">Account created. Sign in to continue.</Notice>}
         {error && <Notice tone="error">{error}</Notice>}
         {registration && <label>Full name<input name="fullName" autoComplete="name" maxLength={160} required /></label>}
@@ -80,6 +80,7 @@ export function AuthPage({ registration = false }: { registration?: boolean }) {
         <Button className="primary" disabled={busy} type="submit">{busy ? 'Submitting…' : registration ? 'Create account' : 'Sign in'}</Button>
       </form>
     </Panel>
+    {!registration && <p>Joining an organization? Sign in with the account your organization administrator invited.</p>}
     <Link className="text-link" state={{ from: destination(location.state) }} to={registration ? '/login' : '/register'}>
       {registration ? 'Already have an account? Sign in' : 'Create an account'}
     </Link>

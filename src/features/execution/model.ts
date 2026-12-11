@@ -16,7 +16,6 @@ export type Task = {
 }
 export type Event = { id: number; actorId: string | null; eventType: string; nodeId: string | null; taskId: string | null; occurredAt: string }
 export const runtimeUrl = (org: string, path: string) => `/organizations/${encodeURIComponent(org)}/${path}`
-export const time = (value: string) => new Date(value).toLocaleString()
 export const label = (value: string) => value.toLowerCase().replaceAll('_', ' ').replace(/^./, first => first.toUpperCase())
 
 export function jsonObject(raw: string) {

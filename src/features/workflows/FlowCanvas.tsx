@@ -42,7 +42,7 @@ export function FlowCanvas({ graph, positions, selected, editable = false, onPos
       onAdd?.(kind, screenToFlowPosition({ x: event.clientX, y: event.clientY }))
     }
   }
-  return <div className="workflow-canvas" aria-label="Workflow canvas">
+  return <div className="workflow-canvas" role="region" aria-label="Workflow canvas">
     <ReactFlow nodes={nodes} edges={edges} nodeTypes={customNodes} fitView minZoom={0.2}
       nodesDraggable={editable} nodesConnectable={editable} deleteKeyCode={null} multiSelectionKeyCode={null}
       onNodesChange={editable ? changes => onPositions?.(changes.toArray()) : undefined}

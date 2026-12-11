@@ -1,3 +1,4 @@
+import { DateTime } from '../auth/DateTime'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { Button, Notice, Panel } from '../../components/ui'
@@ -5,7 +6,7 @@ import { field, Pager, Result } from '../organizations/ManagementUi'
 import { useOrganization } from '../organizations/OrganizationPages'
 import { useOrgData } from '../organizations/model'
 import type { Page } from '../organizations/model'
-import { label, runtimeUrl, time } from './model'
+import { label, runtimeUrl } from './model'
 import type { Template } from '../workflows/model'
 
 type RunMetrics = { completed: number; rejected: number; running: number; failed: number; cancelled: number
@@ -42,6 +43,20 @@ function dateBounds(form: HTMLFormElement) {
   return params
 }
 
+function appliedRange(filters: URLSearchParams) {
+  const from = filters.get('from')
+  const to = filters.get('to')
+  const through = to ? new Date(new Date(to).getTime() - 1).toLocaleDateString() : 'today'
+  if (from) return 'Applied range: ' + new Date(from).toLocaleDateString() + ' to ' + through
+  return to ? 'Applied range: 30 days through ' + through : 'Applied range: last 30 days'
+}
+
+function invalidDateRange(form: HTMLFormElement) {
+  const from = field(form, 'from')
+  const to = field(form, 'to')
+  return Boolean(from && to && from > to)
+}
+
 function RangeFields() {
   return <><label>From date<input name="from" type="date" /></label>
     <label>Through date<input name="to" type="date" /></label></>
@@ -57,6 +72,7 @@ export function ReportsPage({ audit = false }: { audit?: boolean }) {
 
 function Analytics({ org }: { org: string }) {
   const [filters, setFilters] = useState(() => new URLSearchParams())
+  const [rangeError, setRangeError] = useState(false)
   const [templatePage, setTemplatePage] = useState(0)
   const [template, setTemplate] = useState<Template>()
   const templates = useOrgData<Page<Template>>(org, `/workflow-templates?page=${templatePage}`)
@@ -70,6 +86,9 @@ function Analytics({ org }: { org: string }) {
       <h2>Analytics</h2>
       <form className="inline-form" onSubmit={event => {
         event.preventDefault()
+        const invalid = invalidDateRange(event.currentTarget)
+        setRangeError(invalid)
+        if (invalid) return
         const next = dateBounds(event.currentTarget)
         const templateId = field(event.currentTarget, 'template')
         if (templateId) next.set('templateId', templateId)
@@ -89,9 +108,11 @@ function Analytics({ org }: { org: string }) {
         </select></label>
         <Button className="primary" type="submit">Apply filters</Button>
       </form>
+      {rangeError && <Notice tone="error">Through date must be on or after From date.</Notice>}
       <Result error={templates.error} />
       <Pager data={templates.data} onPage={setTemplatePage} />
-      <small>Default range is the last 30 days. Runs are grouped by start date and tasks by creation date.</small>
+      <small>Date filters use your browser timezone. Runs are grouped by start date and tasks by creation date.</small>
+      <p role="status">{appliedRange(filters)}</p>
     </Panel>
     <Result pending={summary.isPending} error={summary.error}>
       {summary.data && <Metrics data={summary.data} />}
@@ -103,7 +124,7 @@ function Analytics({ org }: { org: string }) {
         <ul className="directory">{bottlenecks.data?.map(step => <li key={step.nodeId} className="directory-row">
           <div className="directory-heading">
             <div><strong>{step.name}</strong><small>{step.sampleCount} completed · {step.late}/{step.withDeadline} late with a deadline</small></div>
-            <Button aria-pressed={selected?.nodeId === step.nodeId}
+            <Button aria-expanded={selected?.nodeId === step.nodeId}
               onClick={() => setSelected(selected?.nodeId === step.nodeId ? undefined : step)}>Inspect {step.name}</Button>
           </div>
           <Bar value={step.averageSeconds} max={bottlenecks.data![0].averageSeconds} text={duration(step.averageSeconds)} />
@@ -152,7 +173,7 @@ function Samples({ org, step, filters }: { org: string; step: Bottleneck; filter
   return <Result pending={samples.isPending} error={samples.error}>
     <ul className="directory">{samples.data?.items.map(item => <li key={item.taskId} className="directory-heading">
       <Link className="text-link" to={runtimeUrl(org, `runs/${item.instanceId}`)}>Run {item.instanceId.slice(0, 8)}</Link>
-      <small>{duration(item.seconds)} · {time(item.completedAt)}</small>
+      <small>{duration(item.seconds)} · <DateTime value={item.completedAt} /></small>
     </li>)}</ul>
     <Pager data={samples.data} onPage={setPage} />
   </Result>
@@ -161,12 +182,16 @@ function Samples({ org, step, filters }: { org: string; step: Bottleneck; filter
 function Audit({ org }: { org: string }) {
   const [page, setPage] = useState(0)
   const [filters, setFilters] = useState(() => new URLSearchParams())
+  const [rangeError, setRangeError] = useState(false)
   const events = useOrgData<Page<AuditEvent>>(org, `/audit?${filters}&page=${page}`)
   return <Panel className="form-panel">
     <h2>Audit history</h2>
     <form className="inline-form" onSubmit={event => {
       event.preventDefault()
       const form = event.currentTarget
+      const invalid = invalidDateRange(form)
+      setRangeError(invalid)
+      if (invalid) return
       const values = dateBounds(form)
       for (const name of ['search', 'actorId', 'resourceId']) {
         const value = field(form, name)
@@ -181,11 +206,13 @@ function Audit({ org }: { org: string }) {
       <RangeFields />
       <Button className="primary" type="submit">Search audit history</Button>
     </form>
+    <small>Date filters use your browser timezone.</small>
+    {rangeError && <Notice tone="error">Through date must be on or after From date.</Notice>}
     <Result pending={events.isPending} error={events.error}>
       {events.data?.items.length === 0 && <p>No audit events in this view.</p>}
       <ul className="directory">{events.data?.items.map(event => <li key={event.source + event.id} className="directory-row">
         <div className="directory-heading"><strong>{label(event.eventType)}</strong>
-          <small>{event.actorName} · {time(event.occurredAt)}</small></div>
+          <small>{event.actorName} · <DateTime value={event.occurredAt} /></small></div>
         <small className="report-detail">{label(event.resourceType)} · {event.resourceId}</small>
         {event.instanceId && <Link className="text-link" to={runtimeUrl(org, `runs/${event.instanceId}`)}>View run</Link>}
       </li>)}</ul>

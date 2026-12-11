@@ -1,12 +1,13 @@
+import { DateTime } from '../auth/DateTime'
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Button, Notice, Panel } from '../../components/ui'
 import { useSession } from '../auth/session'
-import { field, Pager, Result } from '../organizations/ManagementUi'
+import { field, Pager, Result, StatusFilter } from '../organizations/ManagementUi'
 import { useOrganization } from '../organizations/OrganizationPages'
 import { useOrgData } from '../organizations/model'
 import type { Page } from '../organizations/model'
-import { jsonObject, label, runtimeUrl, time, useCommand } from './model'
+import { jsonObject, label, runtimeUrl, useCommand } from './model'
 import { Collaboration } from './Collaboration'
 import type { Task } from './model'
 
@@ -17,16 +18,28 @@ export function TasksPage() {
 
 function TaskList({ org }: { org: string }) {
   const [page, setPage] = useState(0)
+  const [status, setStatus] = useState('')
+  const [overdue, setOverdue] = useState(false)
   const tasks = useOrgData<Page<Task>>(org, `/tasks/my?page=${page}`, 15000)
+  const items = tasks.data?.items.filter(task => (!status || task.status === status) && (!overdue || task.overdue))
   return <Panel className="form-panel">
     <div className="directory-heading"><h2>My tasks</h2><Button onClick={() => void tasks.refetch()}>Refresh</Button></div>
+    <div className="inline-form">
+      <StatusFilter value={status} onChange={setStatus} statuses={{ ASSIGNED: 'Assigned', IN_PROGRESS: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' }} />
+      <label className="check-filter"><input type="checkbox" checked={overdue} onChange={event => setOverdue(event.target.checked)} /> Overdue only</label>
+    </div>
+    <small>Filters apply to this page.</small>
     <Result pending={tasks.isPending} error={tasks.error}>
       {tasks.data?.items.length === 0 && <p>No assigned or claimable tasks on this page.</p>}
-      <ul className="directory">{tasks.data?.items.map(task => <li key={task.id} className="directory-row">
+      {tasks.data && tasks.data.items.length > 0 && items?.length === 0 && <p role="status">No tasks match on this page.</p>}
+      <ul className="directory">{items?.map(task => <li key={task.id} className="directory-row">
         <div className="directory-heading">
           <div><Link className="text-link" to={task.id}>{task.name}</Link>
-            <small>{label(task.nodeType)}{task.dueAt && ` · Due ${time(task.dueAt)}`}</small></div>
-          <span className="status-label">{task.overdue ? 'Overdue' : task.status === 'ASSIGNED' && !task.assigneeUserId ? 'Unclaimed' : label(task.status)}</span>
+            <small>{label(task.nodeType)}{task.dueAt && <> · Due <DateTime value={task.dueAt} /></>}</small></div>
+          <div className="actions">
+            <span className="status-label">{task.status === 'ASSIGNED' && !task.assigneeUserId ? 'Unclaimed' : label(task.status)}</span>
+            {task.overdue && <span className="status-label status-overdue">Overdue</span>}
+          </div>
         </div>
       </li>)}</ul>
       <Pager data={tasks.data} onPage={setPage} />
@@ -67,8 +80,8 @@ function TaskDetails({ org, path, task }: { org: string; path: string; task: Tas
     <dl className="details">
       <dt>Type</dt><dd>{label(task.nodeType)}</dd>
       <dt>Workflow</dt><dd><Link className="text-link" to={runtimeUrl(org, `runs/${task.instanceId}`)}>View run</Link></dd>
-      {task.dueAt && <><dt>Due</dt><dd>{time(task.dueAt)}{task.overdue && " � Overdue"}</dd></>}
-      {task.completedAt && <><dt>Completed</dt><dd>{time(task.completedAt)}</dd></>}
+      {task.dueAt && <><dt>Due</dt><dd><DateTime value={task.dueAt} />{task.overdue && " · Overdue"}</dd></>}
+      {task.completedAt && <><dt>Completed</dt><dd><DateTime value={task.completedAt} /></dd></>}
       {task.approvalOutcome && <><dt>Decision</dt><dd>{label(task.approvalOutcome)}</dd></>}
     </dl>
     {task.instructions && <p className="task-instructions">{task.instructions}</p>}

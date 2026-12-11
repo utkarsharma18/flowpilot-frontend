@@ -1,3 +1,4 @@
+import { DateTime } from '../auth/DateTime'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Button, Panel } from '../../components/ui'
@@ -6,7 +7,7 @@ import { field, Pager, Result } from '../organizations/ManagementUi'
 import { orgPath, useOrgData } from '../organizations/model'
 import type { Member, Page, Team } from '../organizations/model'
 import { allPages } from '../workflows/model'
-import { label, time } from './model'
+import { label } from './model'
 import type { Task } from './model'
 
 type Comment = { id: number; authorId: string; body: string; createdAt: string }
@@ -23,7 +24,7 @@ export function Collaboration({ org, task, path, canManage }: {
   const open = task.status === 'ASSIGNED' || task.status === 'IN_PROGRESS'
   return <Panel className="form-panel">
     <h2>Task collaboration</h2>
-    <div className="actions sla-filters" aria-label="Collaboration sections">
+    <div className="actions sla-filters" role="group" aria-label="Collaboration sections">
       {([['comments', 'Comments'], ['attachments', 'Attachments'], ['assignment-history', 'Assignment history']] as const)
         .map(([key, name]) => <Button key={key} className={tab === key ? 'primary' : ''} aria-pressed={tab === key}
           onClick={() => { setTab(key); setPage(0) }}>{name}</Button>)}
@@ -60,7 +61,7 @@ function Comments({ org, path, page, onPage }: Paged) {
     <Result pending={query.isPending} error={query.error}>
       {query.data?.items.length === 0 && <p>No comments on this page.</p>}
       <ul className="directory">{query.data?.items.map(item => <li className="directory-row" key={item.id}>
-        <small>{time(item.createdAt)} · {item.authorId}</small><p className="task-instructions">{item.body}</p>
+        <small><DateTime value={item.createdAt} /> · {item.authorId}</small><p className="task-instructions">{item.body}</p>
       </li>)}</ul>
       <Pager data={query.data} onPage={onPage} />
     </Result>
@@ -151,7 +152,7 @@ function History({ org, path, page, onPage }: Paged) {
       <strong>{item.kind === 'BASELINE' ? 'Assignment at migration' : label(item.kind)}</strong>
       {(item.previousUserId || item.previousTeamId) && <small>Previous · {item.previousUserId ?? item.previousTeamId}</small>}
       <small>{item.userId ? 'User' : 'Team'} · {item.userId ?? item.teamId}</small>
-      <small>{time(item.createdAt)}{item.actorId && ` · Changed by ${item.actorId}`}</small>
+      <small><DateTime value={item.createdAt} />{item.actorId && ` · Changed by ${item.actorId}`}</small>
     </li>)}</ul>
     <Pager data={query.data} onPage={onPage} />
   </Result>

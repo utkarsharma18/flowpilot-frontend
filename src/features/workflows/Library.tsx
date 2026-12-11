@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import { ArrowRight, GitFork } from 'lucide-react'
 import { Button, Notice, PageHeading, Panel } from '../../components/ui'
-import { Pager, Result, field } from '../organizations/ManagementUi'
+import { Pager, Result, StatusFilter, field } from '../organizations/ManagementUi'
 import { useOrganization } from '../organizations/OrganizationPages'
 import { useOrgAction, useOrgData, useOrganizations } from '../organizations/model'
 import type { Page } from '../organizations/model'
@@ -61,16 +61,27 @@ export function WorkflowLibrary() {
 function Library({ id }: { id: string }) {
   const [page, setPage] = useState(0)
   const list = useOrgData<Page<Template>>(id, `/workflow-templates?page=${page}`)
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('')
+  const term = search.trim().toLocaleLowerCase()
+  const items = list.data?.items.filter(item => (!status || item.status === status) &&
+    [item.name, item.category, item.description].some(value => value?.toLocaleLowerCase().includes(term)))
   const create = useOrgAction(id)
   const navigate = useNavigate()
   return <div className="overview management-grid">
     <section className="modules" aria-label="Workflow templates">
       <h2>Workflow templates</h2>
+      <div className="inline-form">
+        <label>Search this page<input type="search" value={search} onChange={event => setSearch(event.target.value)} /></label>
+        <StatusFilter value={status} onChange={setStatus} statuses={{ DRAFT: 'Draft', PUBLISHED: 'Published', ARCHIVED: 'Archived' }} />
+      </div>
+      <small>Filters apply to this page.</small>
       <Result pending={list.isPending} error={list.error}>
         {list.data?.items.length === 0 && <p>No workflow templates on this page.</p>}
-        {list.data?.items.map(template => <Link key={template.id} to={template.id} className="panel module-link">
+        {list.data && list.data.items.length > 0 && items?.length === 0 && <p role="status">No templates match on this page.</p>}
+        {items?.map(template => <Link key={template.id} to={template.id} className="panel module-link">
           <span className="tile-icon purple"><GitFork size={20} /></span>
-          <span><strong>{template.name}</strong><small>{template.category || template.status.toLowerCase()}</small></span>
+          <span><strong>{template.name}</strong><small>{template.status.toLowerCase()}{template.category && ' · ' + template.category}</small></span>
           <ArrowRight size={17} />
         </Link>)}
         <Pager data={list.data} onPage={setPage} />
