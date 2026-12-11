@@ -2,7 +2,7 @@ import { ArrowRight, Building2 } from 'lucide-react'
 import { Link, NavLink, Outlet, useNavigate, useOutletContext, useParams } from 'react-router'
 import { Button, PageHeading, Panel } from '../../components/ui'
 import { field, Result } from './ManagementUi'
-import { useOrganizations, useOrgAction } from './model'
+import { useOrganizations, useOrgAction, useOrgData } from './model'
 import type { Organization } from './model'
 
 export function Organizations() {
@@ -58,7 +58,7 @@ export function OrganizationLayout() {
         <NavLink to="." end>Overview</NavLink>
         {org.permissions.includes('membership:manage') && <NavLink to="members">Members</NavLink>}
         {org.permissions.includes('team:read') && <NavLink to="teams">Teams</NavLink>}
-        <NavLink to="notifications">Notifications</NavLink>
+        <NotificationsLink key={org.id} orgId={org.id} />
         {org.permissions.includes('workflow:manage') && <><NavLink to="workflows">Workflows</NavLink><NavLink to="sla">SLA monitoring</NavLink>
           <NavLink to="analytics">Analytics</NavLink><NavLink to="audit">Audit history</NavLink></>}
         {org.permissions.includes('workflow:run') && <><NavLink to="runs">Workflow runs</NavLink>
@@ -68,6 +68,14 @@ export function OrganizationLayout() {
     </> : <><PageHeading title="Organization unavailable" description="This organization is missing or you do not have active access." />
       <Link className="text-link" to="/organizations">All organizations</Link></>}
   </Result>
+}
+
+function NotificationsLink({ orgId }: { orgId: string }) {
+  const inbox = useOrgData<{ unreadCount: number }>(orgId, '/notifications?unread=false&page=0', 15000)
+  const count = inbox.data?.unreadCount ?? 0
+  return <NavLink to="notifications">
+    Notifications {count > 0 && <span className="status-label" aria-label={count + ' unread'}>{count}</span>}
+  </NavLink>
 }
 
 export const useOrganization = () => useOutletContext<Organization>()

@@ -1,3 +1,5 @@
+import { useEffect, useRef, useState } from 'react'
+import { useOrganizations } from '../features/organizations/model'
 import { Activity, ArrowRight, GitFork, LayoutGrid } from 'lucide-react'
 import { createBrowserRouter, Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { Button, PageHeading } from '../components/ui'
@@ -23,8 +25,18 @@ const navigation = [
 
 function Layout() {
   const { pathname } = useLocation()
+  const scroll = useRef<HTMLDivElement>(null)
+  const main = useRef<HTMLElement>(null)
+  const previousPath = useRef(pathname)
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    scroll.current?.scrollTo(0, 0)
+    main.current?.focus({ preventScroll: true })
+  }, [pathname])
   const session = useSession()
   const navigate = useNavigate()
+  const currentOrg = routeOrganization(pathname)
   const current = navigation.find(item => item.path === pathname || (item.path !== '/' && pathname.startsWith(item.path + '/')))?.label
     ?? (pathname === '/login' ? 'Sign in' : pathname === '/register' ? 'Create account' : 'Page')
   return (
@@ -40,6 +52,7 @@ function Layout() {
       </aside>
       <div className="workspace">
         <header className="topbar"><span>Workspace</span><span aria-hidden="true">/</span><strong>{current}</strong>
+          {session.status === 'signed-in' && <OrganizationSwitcher key={currentOrg} currentId={currentOrg} />}
           <div className="account-actions">{session.status === 'signed-in' ? <>
             <span>{session.profile.fullName}</span>
             <Button onClick={() => {
@@ -49,10 +62,34 @@ function Layout() {
           </> : session.status === 'anonymous' && pathname !== '/login' &&
             <Link className="text-link" to="/login">Sign in</Link>}</div>
         </header>
-        <main id="main" className="content"><Outlet /></main>
+        <div ref={scroll} className="workspace-scroll">
+          <main ref={main} id="main" className="content" tabIndex={-1}><Outlet /></main>
+        </div>
       </div>
     </div>
   )
+}
+
+const routeOrganization = (pathname: string) => /^\/organizations\/([^/]+)/.exec(pathname)?.[1] ?? ''
+
+function OrganizationSwitcher({ currentId }: { currentId: string }) {
+  const orgs = useOrganizations()
+  const navigate = useNavigate()
+  const [selection, setSelection] = useState(currentId)
+  const selected = orgs.data?.find(org => org.id === selection)
+  if (!orgs.data?.length) return null
+  return <form className="organization-switcher" onSubmit={event => {
+    event.preventDefault()
+    if (selected && selected.id !== currentId) void navigate('/organizations/' + encodeURIComponent(selected.id))
+  }}>
+    <label className="organization-switcher">Organization
+      <select value={selected?.id ?? ''} onChange={event => setSelection(event.target.value)}>
+        <option value="" disabled>Choose organization</option>
+        {orgs.data.map(org => <option key={org.id} value={org.id}>{org.name} ({org.slug})</option>)}
+      </select>
+    </label>
+    <Button type="submit" disabled={!selected || selected.id === currentId}>Switch</Button>
+  </form>
 }
 
 function Overview() {
