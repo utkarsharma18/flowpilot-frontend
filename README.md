@@ -19,3 +19,15 @@ Vite proxies `/api` and `/actuator` to the backend on port 8080. To change the b
 Run `npm.cmd run build` to type-check and generate production assets in `dist/`.
 
 For a first purchase-review workflow, follow the [application walkthrough](https://github.com/utkarsharma18/flowpilot-backend#walkthrough).
+
+## Tests
+
+Run `npm test` for the component tests and `npm run typecheck` for TypeScript checks.
+
+For the browser journey, start FlowPilot's dev backend against a disposable PostgreSQL database, install Chromium with `npx playwright install chromium`, and set `FLOWPILOT_E2E_BACKEND_URL` to the backend URL before running `npm run test:e2e`. The journey creates a test account, organization, and workflow in that database. Set `FLOWPILOT_E2E_BROWSER=chrome` to use an installed Chrome instead of downloading Chromium.
+
+## Run with Docker
+
+Keep this checkout next to `flowpilot-backend` and start the stack from the backend repository using its Docker Compose instructions. The frontend image serves the production build on port 8080 inside the container. Nginx handles deep links and forwards API requests to the backend service.
+
+To run the browser test against the Compose stack, use a disposable stack and set `FLOWPILOT_E2E_BASE_URL` to its frontend URL before running `npm run test:e2e`.
