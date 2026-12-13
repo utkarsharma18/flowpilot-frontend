@@ -2,6 +2,15 @@
 
 The React and TypeScript web app for FlowPilot. It includes organization and team management, a visual workflow designer, workflow execution and approvals, notifications, task collaboration, SLA monitoring, and analytics.
 
+## Review the project
+
+| Start here | What you can see |
+| --- | --- |
+| [Frontend demo](docs/demo.md) | Purchase approval and parallel onboarding, with screenshots from the running app |
+| [Frontend architecture](docs/frontend.md) | Routing, organization-scoped data, session behavior, workflow editing, and design trade-offs |
+| [Backend repository](https://github.com/utkarsharma18/flowpilot-backend) | API implementation, PostgreSQL schema, and Docker Compose setup |
+| [Frontend CI](https://github.com/utkarsharma18/flowpilot-frontend/actions/workflows/ci.yml) | Component tests, TypeScript and production builds, and the frontend Docker image build |
+
 ## Run locally
 
 1. Start PostgreSQL and Spring Boot using the backend repository's local setup instructions. Run Spring Boot with the `dev` profile and confirm that [backend health](http://127.0.0.1:8080/actuator/health) reports `UP`. [FlowPilot backend](https://github.com/utkarsharma18/flowpilot-backend)
